@@ -89,6 +89,7 @@ class OnboardingWelcome extends LitElement {
           <ha-icon-next slot="end"></ha-icon-next>
         </ha-list-item-button>
         <ha-list-item-button
+          hidden
           @click=${this._restoreBackupCloud}
           .disabled=${!ready}
         >
@@ -177,6 +178,9 @@ class OnboardingWelcome extends LitElement {
           width: 100%;
           padding-bottom: 0;
           --ha-row-item-padding-inline: 0;
+        }
+        ha-list-item-button[hidden] {
+          display: none;
         }
       `,
       skeletonStyles,

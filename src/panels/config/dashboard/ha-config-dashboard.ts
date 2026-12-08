@@ -349,20 +349,24 @@ class HaConfigDashboard extends SubscribeMixin(LitElement) {
             this.hass.auth.external?.config.hasSettingsScreen,
             this.hass.userData?.apps_info_dismissed,
             isComponentLoaded(this.hass.config, "hassio")
-          ).map((categoryPages) =>
-            categoryPages.length === 0
-              ? nothing
-              : html`
-                  <ha-card outlined>
-                    <ha-config-navigation
-                      .hass=${this.hass}
-                      .narrow=${this.narrow}
-                      .pages=${categoryPages}
-                    ></ha-config-navigation>
-                  </ha-card>
-                `
-          )}
-          <ha-tip>${this._tip}</ha-tip>
+          )
+            .map((pages) =>
+              pages.filter((page) => page.path !== "/config/cloud")
+            )
+            .map((categoryPages) =>
+              categoryPages.length === 0
+                ? nothing
+                : html`
+                    <ha-card outlined>
+                      <ha-config-navigation
+                        .hass=${this.hass}
+                        .narrow=${this.narrow}
+                        .pages=${categoryPages}
+                      ></ha-config-navigation>
+                    </ha-card>
+                  `
+            )}
+          <ha-tip hidden>${this._tip}</ha-tip>
         </ha-config-section>
       </ha-top-app-bar-fixed>
     `;
@@ -427,6 +431,10 @@ class HaConfigDashboard extends SubscribeMixin(LitElement) {
           margin-top: -32px;
           max-width: var(--ha-content-width-narrow);
           padding-inline: var(--ha-content-gutter);
+          padding-bottom: max(
+            var(--ha-space-6),
+            var(--safe-area-inset-bottom, 0px)
+          );
         }
 
         ha-card {
@@ -484,6 +492,9 @@ class HaConfigDashboard extends SubscribeMixin(LitElement) {
 
         ha-tip {
           margin-bottom: 8px;
+        }
+        ha-tip[hidden] {
+          display: none;
         }
 
         .new {

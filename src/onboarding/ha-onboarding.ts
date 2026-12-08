@@ -134,6 +134,7 @@ class HaOnboarding extends litLocalizeLiteMixin(HassElement) {
       ${
         this._init && !this._restoring
           ? html`<onboarding-welcome-links
+              hidden
               .mobileApp=${this._mobileApp}
             ></onboarding-welcome-links>`
           : nothing
@@ -146,6 +147,7 @@ class HaOnboarding extends litLocalizeLiteMixin(HassElement) {
           @value-changed=${this._languageChanged}
         ></ha-language-picker>
         <a
+          hidden
           href="https://www.home-assistant.io/getting-started/onboarding/"
           target="_blank"
           rel="noreferrer noopener"
@@ -528,6 +530,10 @@ class HaOnboarding extends litLocalizeLiteMixin(HassElement) {
       left: var(--safe-area-inset-left, 0px);
       right: var(--safe-area-inset-right, 0px);
       z-index: 10;
+    }
+    onboarding-welcome-links[hidden],
+    .footer a[hidden] {
+      display: none;
     }
     .footer {
       padding-top: 8px;

@@ -76,7 +76,10 @@ export class HaConfigVoiceAssistantsAssistants extends LitElement {
                     .cloudStatus=${this.cloudStatus}
                   ></cloud-google-pref>
                 `
-              : html`<cloud-discover .hass=${this.hass}></cloud-discover>`
+              : html`<cloud-discover
+                  .hass=${this.hass}
+                  hidden
+                ></cloud-discover>`
           }
         </div>
       </hass-tabs-subpage>
@@ -92,6 +95,9 @@ export class HaConfigVoiceAssistantsAssistants extends LitElement {
     .content > * {
       display: block;
       margin-bottom: 24px;
+    }
+    .content > cloud-discover[hidden] {
+      display: none;
     }
     a {
       text-decoration: none;

@@ -255,6 +255,7 @@ const createTranslations = async () => {
     const locale = basename(translationFile, ".json");
     const subtags = locale.split("-");
     const mergeFiles = [];
+    const localOverrides = [];
     for (let i = 1; i <= subtags.length; i++) {
       const lang = subtags.slice(0, i).join("-");
       if (lang === TEST_LOCALE) {
@@ -264,10 +265,11 @@ const createTranslations = async () => {
         if (mergeBackend) {
           mergeFiles.push(`${inBackendDir}/${lang}.json`);
         }
+        localOverrides.push(`${paths.translations_src}/${lang}.json`);
       }
     }
     const mergeStream = gulp
-      .src(mergeFiles, { allowEmpty: true })
+      .src([...mergeFiles, ...localOverrides], { allowEmpty: true })
       .pipe(new MergeJSON(locale, enMaster, emptyReviver, true));
     mergesFinished.push(finished(mergeStream));
     mergeStream.pipe(brandingStream, { end: false });

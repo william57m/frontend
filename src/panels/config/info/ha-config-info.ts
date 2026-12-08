@@ -201,7 +201,7 @@ class HaConfigInfo extends LitElement {
             </a>
           </ha-card>
 
-          <ha-card outlined class="pages">
+          <ha-card outlined class="pages" hidden>
             <ha-list-base>
               <ha-list-item-button @click=${this._showShortcuts}>
                 <ha-svg-icon
@@ -238,29 +238,25 @@ class HaConfigInfo extends LitElement {
                 `
               )}
             </ha-list-base>
-            ${
-              customUiList.length
-                ? html`
-                    <div class="custom-ui">
-                      ${this.hass.localize("ui.panel.config.info.custom_uis")}
-                      ${customUiList.map(
-                        (item) => html`
-                          <div>
-                            <a
-                              href=${item.url}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              ${item.name}</a
-                            >: ${item.version}
-                          </div>
-                        `
-                      )}
-                    </div>
-                  `
-                : nothing
-            }
           </ha-card>
+          ${
+            customUiList.length
+              ? html`
+                  <ha-card outlined class="custom-ui">
+                    ${this.hass.localize("ui.panel.config.info.custom_uis")}
+                    ${customUiList.map(
+                      (item) => html`
+                        <div>
+                          <a href=${item.url} target="_blank" rel="noreferrer">
+                            ${item.name}</a
+                          >: ${item.version}
+                        </div>
+                      `
+                    )}
+                  </ha-card>
+                `
+              : nothing
+          }
         </div>
       </hass-subpage>
     `;
@@ -300,7 +296,7 @@ class HaConfigInfo extends LitElement {
     this._osInfo = osInfo;
   }
 
-  private _showShortcuts(ev): void {
+  private _showShortcuts(ev: Event): void {
     ev.stopPropagation();
     showShortcutsDialog(this);
   }
@@ -382,6 +378,10 @@ class HaConfigInfo extends LitElement {
         .pages {
           margin-bottom: max(24px, var(--safe-area-inset-bottom));
           padding: 4px 0;
+        }
+
+        .pages[hidden] {
+          display: none;
         }
 
         .icon-background {
