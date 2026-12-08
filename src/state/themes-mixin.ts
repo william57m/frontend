@@ -5,6 +5,11 @@ import {
 } from "../common/dom/apply_themes_on_element";
 import { fireEvent } from "../common/dom/fire_event";
 import type { HASSDomEvent } from "../common/dom/fire_event";
+import {
+  BRAND_THEME_NAME,
+  getBrandThemeSettings,
+  withBrandTheme,
+} from "../data/brand-theme";
 import { subscribeThemePreferences, saveThemePreferences } from "../data/theme";
 import { subscribeThemes } from "../data/ws-themes";
 import type { Constructor, HomeAssistant } from "../types";
@@ -50,18 +55,20 @@ export default <T extends Constructor<HassBaseEl>>(superClass: T) =>
         );
       });
       mql.addEventListener("change", (ev) => this._applyTheme(ev.matches));
-      if (!this._themeApplied && mql.matches) {
+      if (!this._themeApplied) {
+        const settings = getBrandThemeSettings(this.hass?.selectedTheme);
+        const dark = settings.dark ?? mql.matches;
         applyThemesOnElement(
           document.documentElement,
-          {
+          withBrandTheme({
             default_theme: "default",
             default_dark_theme: null,
             themes: {},
-            darkMode: true,
-            theme: "default",
-          },
-          undefined,
-          undefined,
+            darkMode: dark,
+            theme: BRAND_THEME_NAME,
+          }),
+          BRAND_THEME_NAME,
+          { ...settings, dark },
           true
         );
       }
@@ -72,7 +79,7 @@ export default <T extends Constructor<HassBaseEl>>(superClass: T) =>
 
       subscribeThemes(this.hass!.connection, (themes) => {
         this._themeApplied = true;
-        this._updateHass({ themes });
+        this._updateHass({ themes: withBrandTheme(themes) });
         invalidateThemeCache();
         this._applyTheme(mql.matches);
       });
@@ -98,10 +105,13 @@ export default <T extends Constructor<HassBaseEl>>(superClass: T) =>
         return;
       }
 
+      const selectedThemeSettings = getBrandThemeSettings(
+        this.hass.selectedTheme
+      );
       let themeSettings: Partial<HomeAssistant["selectedTheme"]> =
         this.hass.config.recovery_mode || this.hass.config.safe_mode
           ? {
-              ...this.hass.selectedTheme,
+              ...selectedThemeSettings,
               theme: "default",
               primaryColor: this.hass.config.recovery_mode
                 ? "#db4437"
@@ -110,7 +120,7 @@ export default <T extends Constructor<HassBaseEl>>(superClass: T) =>
                 ? "#ffca28"
                 : "#db4437",
             }
-          : this.hass.selectedTheme;
+          : selectedThemeSettings;
 
       let darkMode =
         themeSettings?.dark === undefined ? darkPreferred : themeSettings.dark;
@@ -135,6 +145,7 @@ export default <T extends Constructor<HassBaseEl>>(superClass: T) =>
 
       themeSettings = { ...themeSettings, dark: darkMode };
       this._updateHass({
+        selectedTheme: selectedThemeSettings,
         themes: { ...this.hass.themes!, theme: themeName },
       });
 

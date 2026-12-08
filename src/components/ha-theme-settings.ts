@@ -72,6 +72,9 @@ export class HaThemeSettings extends LitElement {
   @property({ attribute: "show-theme-picker", type: Boolean })
   public showThemePicker = true;
 
+  @property({ attribute: "show-color-pickers", type: Boolean })
+  public showColorPickers = true;
+
   @property({ attribute: "theme-picker-disabled", type: Boolean })
   public themePickerDisabled = false;
 
@@ -181,7 +184,7 @@ export class HaThemeSettings extends LitElement {
             : nothing
         }
         ${
-          showThemeOptions
+          showThemeOptions && this.showColorPickers
             ? html`
                 <ha-list-item-base
                   class="set-by-theme"
