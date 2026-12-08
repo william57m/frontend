@@ -1,10 +1,4 @@
-import {
-  mdiBell,
-  mdiCellphoneCog,
-  mdiCog,
-  mdiMenu,
-  mdiMenuOpen,
-} from "@mdi/js";
+import { mdiBell, mdiCellphoneCog, mdiCog } from "@mdi/js";
 import type { UnsubscribeFunc } from "home-assistant-js-websocket";
 import type { PropertyValues } from "lit";
 import { css, html, LitElement, nothing } from "lit";
@@ -33,12 +27,14 @@ import { showEditSidebarDialog } from "../dialogs/sidebar/show-dialog-edit-sideb
 import { ScrollableFadeMixin } from "../mixins/scrollable-fade-mixin";
 import { SubscribeMixin } from "../mixins/subscribe-mixin";
 import { actionHandler } from "../panels/lovelace/common/directives/action-handler-directive";
+import branding from "../resources/branding.json";
 import { haStyleScrollbar } from "../resources/styles";
 import type { HomeAssistant, PanelInfo, Route } from "../types";
 import { isMobileClient } from "../util/is_mobile";
 import "./animation/ha-fade-in";
 import "./ha-icon";
 import "./ha-icon-button";
+import "./ha-logo-svg";
 import "./ha-spinner";
 import "./ha-svg-icon";
 import "./ha-tooltip";
@@ -169,8 +165,7 @@ class HaSidebar extends SubscribeMixin(ScrollableFadeMixin(LitElement)) {
   @property({ attribute: "always-expand", type: Boolean })
   public alwaysExpand = false;
 
-  @property({ attribute: "sidebar-title" }) public sidebarTitle =
-    "Home Assistant";
+  @property({ attribute: "sidebar-title" }) public sidebarTitle = branding.name;
 
   @state() private _notifications?: PersistentNotification[];
 
@@ -338,19 +333,12 @@ class HaSidebar extends SubscribeMixin(ScrollableFadeMixin(LitElement)) {
         hasHold: true,
       })}
     >
-      ${
-        !this.narrow
-          ? html`
-              <ha-icon-button
-                .label=${this.hass.localize("ui.sidebar.sidebar_toggle")}
-                .path=${
-                  this.hass.dockedSidebar === "docked" ? mdiMenuOpen : mdiMenu
-                }
-                @action=${this._toggleSidebar}
-              ></ha-icon-button>
-            `
-          : nothing
-      }
+      <ha-icon-button
+        .label=${this.hass.localize("ui.sidebar.sidebar_toggle")}
+        @action=${this._toggleSidebar}
+      >
+        <ha-logo-svg aria-hidden="true"></ha-logo-svg>
+      </ha-icon-button>
       <div class="title">${this.sidebarTitle}</div>
     </div>`;
   }
@@ -714,6 +702,13 @@ class HaSidebar extends SubscribeMixin(ScrollableFadeMixin(LitElement)) {
           color: var(--sidebar-icon-color);
         }
         .title {
+          font-family: "Homebear Sofia Pro", Arial, sans-serif;
+          font-size: 20px;
+          font-weight: 700;
+          line-height: 32px;
+          letter-spacing: normal;
+          /* Center the visible wordmark, not Sofia Pro's asymmetric font box. */
+          transform: translateY(3px);
           margin-left: 3px;
           margin-inline-start: 3px;
           margin-inline-end: initial;
@@ -724,10 +719,6 @@ class HaSidebar extends SubscribeMixin(ScrollableFadeMixin(LitElement)) {
           transition:
             max-width var(--ha-animation-duration-normal) ease,
             opacity var(--ha-animation-duration-normal) ease;
-        }
-        :host([narrow]) .title {
-          margin: 0;
-          padding: 0 var(--ha-space-4);
         }
         :host([expanded]) .title {
           max-width: 100%;
@@ -898,8 +889,8 @@ class HaSidebar extends SubscribeMixin(ScrollableFadeMixin(LitElement)) {
           pointer-events: none;
         }
 
-        .menu ha-icon-button {
-          transform: scaleX(var(--scale-direction));
+        .menu ha-logo-svg {
+          --mdc-icon-size: 32px;
         }
 
         @media (prefers-reduced-motion: reduce) {

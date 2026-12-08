@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import template from "lodash.template";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PRODUCT_NAME } from "../../build-scripts/branding";
 import patterns from "../../src/util/stale-build-patterns.json";
 
 const repoRoot = path.resolve(
@@ -33,6 +34,7 @@ const renderGuard = template(
 
 const guardSource = (latestEntryJS) => {
   const rendered = renderGuard({
+    productName: PRODUCT_NAME,
     staleBuildPatterns: patterns,
     latestEntryJS,
     es5EntryJS: ["/frontend_es5/app.f6a7b8c9d0.js"],
@@ -275,7 +277,7 @@ describe("index.html boot recovery guard", () => {
     });
 
     expect(location.replace).not.toHaveBeenCalled();
-    expect(infoBox.textContent).toContain("Could not load Home Assistant");
+    expect(infoBox.textContent).toContain(`Could not load ${PRODUCT_NAME}`);
   });
 
   it("stays quiet when the app takes over after all", async () => {
@@ -322,7 +324,7 @@ describe("index.html boot recovery guard", () => {
     await failImport(win, importFailure(CHUNK));
 
     expect(location.replace).not.toHaveBeenCalled();
-    expect(infoBox.textContent).toContain("Could not load Home Assistant");
+    expect(infoBox.textContent).toContain(`Could not load ${PRODUCT_NAME}`);
   });
 
   it("reloads again once the cooldown has passed", async () => {
@@ -367,6 +369,6 @@ describe("index.html boot recovery guard", () => {
     await failImport(win, importFailure(CHUNK));
 
     expect(location.replace).not.toHaveBeenCalled();
-    expect(infoBox.textContent).toContain("Could not load Home Assistant");
+    expect(infoBox.textContent).toContain(`Could not load ${PRODUCT_NAME}`);
   });
 });

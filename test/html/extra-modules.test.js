@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import template from "lodash.template";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PRODUCT_NAME } from "../../build-scripts/branding";
 import patterns from "../../src/util/stale-build-patterns.json";
 
 const repoRoot = path.resolve(
@@ -31,6 +32,7 @@ const extraModulesScript = () => {
   const html = renderTemplate(
     path.join(repoRoot, "src/html/index.html.template"),
     {
+      productName: PRODUCT_NAME,
       modernRegex: "/modern/",
       hassUrl: "",
       staleBuildPatterns: patterns,

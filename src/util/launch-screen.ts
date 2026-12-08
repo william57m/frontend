@@ -50,13 +50,13 @@ export const renderLaunchScreenContent = (
 };
 
 /**
- * Switches the launch screen OHF logo to the variant matching the applied
+ * Switches the launch screen logo to the variant matching the applied
  * theme. The `<picture>` element initially picks a variant based on the system
  * color scheme, which can differ from the theme the frontend ends up applying.
  */
 export const updateLaunchScreenLogo = (darkMode: boolean) => {
   const logoSourceElement = document.querySelector<HTMLSourceElement>(
-    "#ha-launch-screen .ohf-logo source"
+    "#ha-launch-screen .homebear-logo source"
   );
   if (logoSourceElement) {
     logoSourceElement.media = darkMode ? "all" : "not all";

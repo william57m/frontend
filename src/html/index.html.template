@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>Home Assistant</title>
+    <title><%- productName %></title>
     <% if (useCacheRecovery) { %><%= renderTemplate("_bootstrap_recovery.html.template") %><% } %>
     <%= renderTemplate("_header.html.template") %>
-    <link rel="mask-icon" href="/static/icons/mask-icon.svg" color="#18bcf2" />
+    <link rel="mask-icon" href="/static/icons/mask-icon.svg" color="#3d6244" />
     <link
       rel="apple-touch-icon"
       href="/static/icons/favicon-apple-180x180.png"
@@ -12,10 +12,10 @@
     <meta name="apple-itunes-app" content="app-id=1099568401" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Home Assistant">
+    <meta name="apple-mobile-web-app-title" content="<%- productName %>">
     <meta name="msapplication-config" content="/static/icons/browserconfig.xml" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="application-name" content="Home Assistant">
+    <meta name="application-name" content="<%- productName %>">
     <meta name="referrer" content="same-origin" />
     <meta name="theme-color" content="{{ theme_color }}" />
     <meta name="color-scheme" content="dark light" />
@@ -40,16 +40,12 @@
     <div id="ha-launch-screen">
       <div class="ha-launch-screen-spacer-top"></div>
       <div class="ha-lockup">
-        <img class="ha-logo" src="/static/images/home-assistant-logo-loading.svg" alt="Home Assistant">
-      </div>
-      <div id="ha-launch-screen-info-box" class="ha-launch-screen-spacer-bottom"></div>
-      <div class="ohf-logo">
-        <span id="ha-launch-screen-attribution">A project from the</span>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="/static/images/open-home-foundation-on-dark.svg">
-          <img src="/static/images/open-home-foundation-on-light.svg" alt="Open Home Foundation" width="237" height="24">
+        <picture class="homebear-logo">
+          <source srcset="/static/images/home-assistant-logo-loading.svg#dark" media="(prefers-color-scheme: dark)">
+          <img class="ha-logo" src="/static/images/home-assistant-logo-loading.svg#light" alt="<%- productName %>">
         </picture>
       </div>
+      <div id="ha-launch-screen-info-box" class="ha-launch-screen-spacer-bottom"></div>
     </div>
     <home-assistant></home-assistant>
     <%= renderTemplate("_js_base.html.template") %>
@@ -90,7 +86,7 @@
             var box = document.getElementById("ha-launch-screen-info-box");
             var message = document.createElement("p");
             message.textContent =
-              "This browser is no longer supported. Some parts of Home Assistant may not work.";
+              "This browser is no longer supported. Some parts of <%= productName %> may not work.";
             box.appendChild(message);
 
             // Stored: "always", or when the user last continued (ms).

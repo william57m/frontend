@@ -1,3 +1,4 @@
+import { brandFontStyles } from "../brand-font";
 import { fontStyles } from "../roboto";
 import { animationStyles } from "./animations.globals";
 import { colorDerivedVariables, colorStylesCollection } from "./color";
@@ -16,6 +17,7 @@ export const themeStyles = [
   typographyStyles.toString(),
   semanticStyles.toString(),
   ...colorStylesCollection,
+  brandFontStyles.toString(),
   fontStyles.toString(),
   waMainStyles.toString(),
   animationStyles.toString(),

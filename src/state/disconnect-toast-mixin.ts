@@ -12,6 +12,7 @@ import { HOST_ACTION_TOAST_ID, showToast } from "../util/toast";
 import type { HassBaseEl } from "./hass-base-mixin";
 import { navigate } from "../common/navigate";
 import { showStartupProgressDialog } from "../dialogs/startup-progress/show-dialog-startup-progress";
+import branding from "../resources/branding.json";
 
 const CONNECTION_LOST_TOAST_ID = "connection-lost";
 const SERVER_STARTUP_TOAST_ID = "server-startup";
@@ -74,7 +75,7 @@ export default <T extends Constructor<HassBaseEl>>(superClass: T) =>
                 "Safe mode",
               text:
                 this.hass!.localize("ui.dialogs.safe_mode.text") ||
-                "Home Assistant is running in safe mode, custom integrations and community frontend modules are not available. Restart Home Assistant to exit safe mode.",
+                `${branding.name} is running in safe mode, custom integrations and community frontend modules are not available. Restart ${branding.name} to exit safe mode.`,
             });
           }
         );
