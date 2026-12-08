@@ -39,6 +39,13 @@ The loading logo slightly grows and restores its lower bar, then its upper bar,
 without fading or changing colors. The bear and house remain still.
 Reduced-motion preferences disable the animation.
 
+The [Homebear theme](themes/homebear.yaml) is bundled into the frontend and
+applies to all users without backend theme installation. Profile appearance
+settings expose only Auto, Light, and Dark. Previous theme/color choices are
+ignored, while the saved mode is preserved. Recovery and safe mode retain their
+upstream diagnostic colors. Explicit dashboard/card theme overrides remain
+available.
+
 This repository does not change Core's PWA manifest, backend-provided text,
 native Companion Apps, container images, Supervisor, or OS update channels.
 Those require separate packaging/integration work. Do not ship this frontend

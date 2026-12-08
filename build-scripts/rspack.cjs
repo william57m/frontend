@@ -263,6 +263,11 @@ const createRspackConfig = ({
           },
         },
         {
+          test: path.resolve(paths.root_dir, "themes/homebear.yaml"),
+          type: "json",
+          parser: { parse: require("js-yaml").load },
+        },
+        {
           test: /\.css$/,
           type: "asset/source",
           // Imported stylesheets skip the minifier that compiles css``

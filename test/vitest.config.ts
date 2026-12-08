@@ -1,13 +1,28 @@
 import { defaultClientConditions } from "vite";
 import { defineConfig, configDefaults } from "vitest/config";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { load } from "js-yaml";
 
 // Resolve @home-assistant/components entry points to their sources, like the
 // app build and tsconfig.json, so the package needs no build to run tests
 const SOURCE_CONDITION = "ha-source";
 
 export default defineConfig({
-  plugins: [tsconfigPaths()],
+  plugins: [
+    tsconfigPaths(),
+    {
+      name: "homebear-theme",
+      transform(code, id) {
+        if (id.endsWith("/themes/homebear.yaml")) {
+          return {
+            code: `export default ${JSON.stringify(load(code))};`,
+            map: null,
+          };
+        }
+        return undefined;
+      },
+    },
+  ],
   resolve: {
     conditions: [SOURCE_CONDITION, ...defaultClientConditions],
   },
