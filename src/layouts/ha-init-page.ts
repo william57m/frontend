@@ -3,6 +3,7 @@ import { customElement, property, state } from "lit/decorators";
 import { classMap } from "lit/directives/class-map";
 import type { LocalizeFunc } from "../common/translations/localize";
 import "../components/ha-button";
+import branding from "../resources/branding.json";
 
 @customElement("ha-init-page")
 export class HaInitPage extends LitElement {
@@ -22,7 +23,7 @@ export class HaInitPage extends LitElement {
           <p>
             ${
               this.localize?.("ui.init.error.title") ||
-              "Unable to connect to Home Assistant."
+              `Unable to connect to ${branding.name}.`
             }
           </p>
           <p class="retry-text">
@@ -50,7 +51,7 @@ export class HaInitPage extends LitElement {
                       >`,
                     }) ||
                     html`It is possible that you are seeing this screen because
-                      your Home Assistant is not currently connected. You can
+                      your ${branding.name} is not currently connected. You can
                       ask it to come online from your
                       <a href="https://account.nabucasa.com/"
                         >Nabu Casa account page</a
@@ -68,7 +69,7 @@ export class HaInitPage extends LitElement {
               ? html`<span class="migration-text"
                   >${
                     this.localize?.("ui.init.migration") ||
-                    "Database upgrade is in progress, Home Assistant will not start until the upgrade is completed.\n\nThe upgrade may need a long time to complete, please be patient."
+                    `Database upgrade is in progress, ${branding.name} will not start until the upgrade is completed.\n\nThe upgrade may need a long time to complete, please be patient.`
                   }</span
                 >`
               : this.localize?.("ui.init.loading") || "Loading..."

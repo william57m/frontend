@@ -25,6 +25,7 @@ import { subscribeSystemHealthInfo } from "../../../data/system_health";
 import { showShortcutsDialog } from "../../../dialogs/shortcuts/show-shortcuts-dialog";
 import "../../../layouts/hass-subpage";
 import { panelIsReady } from "../../../layouts/panel-ready";
+import branding from "../../../resources/branding.json";
 import { mdiHomeAssistant } from "../../../resources/home-assistant-logo-svg";
 import { haStyle } from "../../../resources/styles";
 import type { HomeAssistant, Route } from "../../../types";
@@ -104,8 +105,6 @@ class HaConfigInfo extends LitElement {
     const customUiList: { name: string; url: string; version: string }[] =
       (window as any).CUSTOM_UI_LIST || [];
 
-    const isDark = this.hass.themes?.darkMode || false;
-
     return html`
       <hass-subpage
         .hass=${this.hass}
@@ -115,11 +114,7 @@ class HaConfigInfo extends LitElement {
       >
         <div class="content">
           <ha-card outlined class="header">
-            <a
-              href=${documentationUrl(this.hass, "")}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a href="https://www.homebear.ca" target="_blank" rel="noreferrer">
               <ha-logo-svg
                 title=${this.hass.localize(
                   "ui.panel.config.info.home_assistant_logo"
@@ -127,7 +122,7 @@ class HaConfigInfo extends LitElement {
               >
               </ha-logo-svg>
             </a>
-            <p>Home Assistant</p>
+            <p>${branding.name}</p>
             <ul class="versions">
               <li>
                 <span class="version-label"
@@ -191,16 +186,18 @@ class HaConfigInfo extends LitElement {
               }
             </ul>
           </ha-card>
-          <ha-card outlined class="ohf ${isDark ? "dark" : ""}">
+          <ha-card outlined class="upstream">
             <div>
-              ${this.hass.localize("ui.panel.config.info.proud_part_of")}
+              ${this.hass.localize("ui.panel.config.info.upstream_credit", {
+                product: branding.name,
+              })}
             </div>
             <a
               href="https://www.openhomefoundation.org"
               target="_blank"
               rel="noreferrer"
             >
-              <img src="/static/icons/ohf.svg" alt="Open Home Foundation" />
+              Open Home Foundation
             </a>
           </ha-card>
 
@@ -337,25 +334,16 @@ class HaConfigInfo extends LitElement {
         }
 
         .header p {
-          font-size: var(--ha-font-size-xl);
-          font-weight: var(--ha-font-weight-normal);
+          font-family: "Homebear Sofia Pro", Arial, sans-serif;
+          font-size: var(--ha-font-size-2xl);
+          font-weight: 700;
           line-height: var(--ha-line-height-condensed);
           text-align: center;
-          margin: 24px;
+          margin: 6px 24px 24px;
         }
 
-        .ohf {
+        .upstream {
           text-align: center;
-          padding-bottom: 5px;
-        }
-
-        .ohf img {
-          width: 100%;
-          max-width: 250px;
-        }
-
-        .ohf.dark img {
-          color-scheme: dark;
         }
 
         .versions {

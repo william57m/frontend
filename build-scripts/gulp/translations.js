@@ -9,6 +9,7 @@ import { PassThrough, Transform } from "node:stream";
 import { finished } from "node:stream/promises";
 import env from "../env.cjs";
 import paths from "../paths.cjs";
+import { brandTranslations } from "../branding.js";
 import { mergeTranslations } from "./merge-translations.js";
 import "./fetch-nightly-translations.mts";
 
@@ -205,6 +206,8 @@ const createTranslations = async () => {
       callback(null, file);
     },
   }).setMaxListeners(translationFiles.length + 1);
+  const brandingStream = new CustomJSON((data) => brandTranslations(data));
+  brandingStream.pipe(hashStream);
   const fragmentsStream = hashStream
     .pipe(
       new CustomJSON((data) =>
@@ -246,7 +249,7 @@ const createTranslations = async () => {
   const masterStream = gulp
     .src(`${workDir}/en.json`)
     .pipe(new PassThrough({ objectMode: true }));
-  masterStream.pipe(hashStream, { end: false });
+  masterStream.pipe(brandingStream, { end: false });
   const mergesFinished = [finished(masterStream)];
   for (const translationFile of translationFiles) {
     const locale = basename(translationFile, ".json");
@@ -267,13 +270,13 @@ const createTranslations = async () => {
       .src(mergeFiles, { allowEmpty: true })
       .pipe(new MergeJSON(locale, enMaster, emptyReviver, true));
     mergesFinished.push(finished(mergeStream));
-    mergeStream.pipe(hashStream, { end: false });
+    mergeStream.pipe(brandingStream, { end: false });
   }
 
   // Wait for all merges to finish, then it's safe to end writing to the
   // downstream pipeline and wait for all fragments to finish writing.
   await Promise.all(mergesFinished);
-  hashStream.end();
+  brandingStream.end();
   await finished(fragmentsStream);
 };
 

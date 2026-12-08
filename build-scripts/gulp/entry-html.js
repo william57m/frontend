@@ -10,6 +10,7 @@ import gulp from "gulp";
 import { minify } from "html-minifier-terser";
 import template from "lodash.template";
 import { dirname, extname, resolve } from "node:path";
+import { PRODUCT_NAME } from "../branding.js";
 import { htmlMinifierOptions, terserOptions } from "../bundle.cjs";
 import paths from "../paths.cjs";
 
@@ -56,6 +57,7 @@ const getCommonTemplateVars = () => {
     { ignorePatch: true, allowHigherVersions: true }
   );
   return {
+    productName: PRODUCT_NAME,
     modernRegex: compileRegex(browserRegexes.concat(haMacOSRegex)).toString(),
     hassUrl: process.env.HASS_URL || "",
     // Single source for the stale-build recovery patterns, shared with the

@@ -155,7 +155,10 @@ gulp.task("rspack-watch-app", () => {
   gulp.watch(
     // Watch the folder via a glob; git replaces en.json on checkout/stash,
     // which can permanently drop a watch on the file itself
-    path.join(paths.translations_src, "*.json"),
+    [
+      path.join(paths.translations_src, "*.json"),
+      path.join(paths.root_dir, "src/resources/branding.json"),
+    ],
     gulp.series("build-translations", "copy-translations-app")
   );
 });
