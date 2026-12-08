@@ -11,6 +11,7 @@ import "../components/ha-button";
 import "../components/ha-svg-icon";
 import type { AuthProvider, AuthUrlSearchParams } from "../data/auth";
 import { fetchAuthProviders } from "../data/auth";
+import { BRAND_THEME_NAME, withBrandTheme } from "../data/brand-theme";
 import { litLocalizeLiteMixin } from "../mixins/lit-localize-lite-mixin";
 import { provideLiteI18nMixin } from "../mixins/provide-lite-i18n-mixin";
 import { registerServiceWorker } from "../util/register-service-worker";
@@ -149,6 +150,9 @@ export class HaAuthorize extends provideLiteI18nMixin(
         .footer ha-svg-icon {
           --mdc-icon-size: var(--ha-space-5);
         }
+        .footer ha-button[hidden] {
+          display: none;
+        }
         h1 {
           font-size: var(--ha-font-size-3xl);
           font-weight: var(--ha-font-weight-normal);
@@ -220,6 +224,7 @@ export class HaAuthorize extends provideLiteI18nMixin(
           @value-changed=${this._languageChanged}
         ></ha-language-picker>
         <ha-button
+          hidden
           appearance="plain"
           variant="neutral"
           href="https://www.home-assistant.io/docs/authentication/"
@@ -266,21 +271,20 @@ export class HaAuthorize extends provideLiteI18nMixin(
 
     this._fetchAuthProviders();
 
-    if (matchMedia("(prefers-color-scheme: dark)").matches) {
-      applyThemesOnElement(
-        document.documentElement,
-        {
-          default_theme: "default",
-          default_dark_theme: null,
-          themes: {},
-          darkMode: true,
-          theme: "default",
-        },
-        undefined,
-        undefined,
-        true
-      );
-    }
+    const darkMode = matchMedia("(prefers-color-scheme: dark)").matches;
+    applyThemesOnElement(
+      document.documentElement,
+      withBrandTheme({
+        default_theme: "default",
+        default_dark_theme: null,
+        themes: {},
+        darkMode,
+        theme: BRAND_THEME_NAME,
+      }),
+      BRAND_THEME_NAME,
+      undefined,
+      true
+    );
 
     if (
       window.innerWidth > 450 &&

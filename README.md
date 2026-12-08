@@ -11,6 +11,10 @@ Page titles, application-name metadata, the sidebar, and About use it directly.
 The translation build applies it to product references after locale merging and
 before hashing, preserving translation keys, placeholders, and named upstream
 services. Cloud service copy and upstream attribution remain unchanged.
+Product-specific locale overrides, such as [fr.json](src/translations/fr.json),
+use the English key structure and are merged after downloaded translations,
+including regional translations, before branding and hashing. Translation
+downloads do not overwrite these tracked files.
 During app development, changing the product name also rebuilds translated
 product references. Restart the development server to regenerate HTML titles
 and metadata after a rename.
@@ -45,6 +49,14 @@ settings expose only Auto, Light, and Dark. Previous theme/color choices are
 ignored, while the saved mode is preserved. Recovery and safe mode retain their
 upstream diagnostic colors. Explicit dashboard/card theme overrides remain
 available.
+
+The login page uses the same bundled theme, following the system's light or dark
+mode. Its help button is hidden, with the original link and code retained.
+Onboarding also hides the vision/community/app links, help link, and Home
+Assistant Link backup option. Their components, links, and handlers are retained;
+local backup upload remains available.
+The Settings dashboard tip is hidden, with its content and handlers retained.
+The dashboard section keeps its own bottom spacing independently of the tip.
 
 This repository does not change Core's PWA manifest, backend-provided text,
 native Companion Apps, container images, Supervisor, or OS update channels.

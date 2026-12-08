@@ -54,7 +54,12 @@ class HaConfigSystemNavigation extends LitElement {
 
   protected render(): TemplateResult {
     const pages = configSections.general
-      .filter((page) => canShowPage(this.hass, page))
+      .filter(
+        (page) =>
+          page.path !== "/config/analytics" &&
+          page.path !== "/config/labs" &&
+          canShowPage(this.hass, page)
+      )
       .map((page) => {
         let description: string;
 
