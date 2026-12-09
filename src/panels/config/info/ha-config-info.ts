@@ -165,7 +165,9 @@ class HaConfigInfo extends LitElement {
                   )}
                 </span>
                 <span class="version">
-                  ${JS_VERSION}${JS_TYPE !== "modern" ? ` · ${JS_TYPE}` : ""}
+                  myhomebear-${JS_VERSION}${
+                    JS_TYPE !== "modern" ? ` · ${JS_TYPE}` : ""
+                  }
                 </span>
               </li>
               ${
