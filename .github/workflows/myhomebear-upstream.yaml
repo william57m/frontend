@@ -1,0 +1,295 @@
+name: Prepare myhomebear update
+
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Frontend release to preview (empty means latest stable frontend)
+        type: string
+        default: ""
+
+concurrency:
+  group: myhomebear-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'william57m/frontend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.rebase.outputs.sha }}
+      source: ${{ steps.rebase.outputs.source }}
+      coreVersion: ${{ steps.release.outputs.coreVersion }}
+    steps:
+      - name: Check out branding branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: homebear-branding
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check for a new frontend release
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${REQUESTED_VERSION:-$(gh api repos/home-assistant/frontend/releases/latest --jq .tag_name)}"
+          if [[ ! "$version" =~ ^[0-9]{8}\.[0-9]+$ ]]; then
+            echo "::error::Expected a stable upstream frontend version, got: $version"
+            exit 1
+          fi
+          git fetch --no-tags https://github.com/home-assistant/frontend.git "refs/tags/$version"
+          upstream="$(git rev-parse 'FETCH_HEAD^{commit}')"
+          if [[ "$GITHUB_EVENT_NAME" = schedule ]] && git merge-base --is-ancestor "$upstream" HEAD; then
+            echo "Frontend $version is already included in homebear-branding. No new frontend release; stopping." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$upstream" >> "$GITHUB_OUTPUT"
+
+      - name: Configure push authentication
+        if: steps.detect.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh auth setup-git
+
+      - name: Set up Node
+        if: steps.detect.outputs.version != ''
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Resolve latest stable Core and matching frontend
+        id: release
+        if: steps.detect.outputs.version != ''
+        run: node build-scripts/core-update.js discover
+
+      - name: Resolve immutable Core image
+        if: steps.detect.outputs.version != ''
+        env:
+          CORE_VERSION: ${{ steps.release.outputs.coreVersion }}
+        run: |
+          docker buildx imagetools inspect "ghcr.io/home-assistant/home-assistant:$CORE_VERSION" \
+            --format '{{json .Manifest}}' > "$RUNNER_TEMP/myhomebear-core-image.json"
+
+      - name: Prepare isolated update branch
+        id: rebase
+        if: steps.detect.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ steps.detect.outputs.version }}
+          UPSTREAM_SHA: ${{ steps.detect.outputs.sha }}
+          CORE_VERSION: ${{ steps.release.outputs.coreVersion }}
+          FRONTEND_VERSION: ${{ steps.release.outputs.frontendVersion }}
+          CORE_IMAGE_MANIFEST: ${{ runner.temp }}/myhomebear-core-image.json
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$REQUESTED_VERSION"
+          if [[ "$version" != "$FRONTEND_VERSION" ]]; then
+            echo "::error::Stable Core $CORE_VERSION requires frontend $FRONTEND_VERSION, not $version."
+            exit 1
+          fi
+
+          source="$(git rev-parse HEAD)"
+          branch="homebear-update/core-${CORE_VERSION}-${source:0:12}"
+          upstream="$UPSTREAM_SHA"
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch"; then
+            git fetch --no-tags origin "refs/heads/$branch"
+            echo "sha=$(git rev-parse 'FETCH_HEAD^{commit}')" >> "$GITHUB_OUTPUT"
+            echo "source=$source" >> "$GITHUB_OUTPUT"
+            echo "Reusing [$branch](https://github.com/$REPOSITORY/tree/$branch). CI and the ARM64 preview build will validate this exact commit again before approval." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          else
+            status=$?
+            if [[ "$status" != 2 ]]; then
+              echo "::error::Could not check for an existing update branch."
+              exit "$status"
+            fi
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          if ! git rebase "$upstream"; then
+            {
+              echo "### Frontend $version needs manual conflict resolution"
+              echo '```text'
+              git diff --name-only --diff-filter=U
+              echo '```'
+              echo "No update branch was pushed; homebear-branding is unchanged."
+            } >> "$GITHUB_STEP_SUMMARY"
+            git rebase --abort
+            exit 1
+          fi
+
+          node build-scripts/core-update.js pin "$CORE_VERSION" "$version" "$CORE_IMAGE_MANIFEST"
+          if ! git diff --quiet -- Dockerfile.core; then
+            git add Dockerfile.core
+            git commit -m "Update Core base to $CORE_VERSION"
+          fi
+          git push origin "HEAD:refs/heads/$branch"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Core $CORE_VERSION / frontend $version prepared"
+            echo "Branch: [$branch](https://github.com/$REPOSITORY/tree/$branch)"
+            echo "Review: https://github.com/$REPOSITORY/compare/homebear-branding...$branch"
+            echo "The following CI jobs validate this exact rebased commit."
+            echo "Wait for the Mac preview image and its run instructions, test it locally, then approve the myhomebear-update deployment to publish the stable release."
+            echo "Dockerfile.core now pins the matching Core image digest, local version label, and frontend wheel."
+            echo "Nothing was merged, tagged, or published."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: Validate frontend
+    needs: prepare
+    if: needs.prepare.outputs.sha != ''
+    uses: ./.github/workflows/ci.yaml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+      skip-build: true
+
+  preview:
+    name: Build Mac preview
+    needs:
+      - prepare
+      - checks
+    if: needs.prepare.outputs.sha != ''
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    uses: ./.github/workflows/myhomebear-build.yaml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+      preview: true
+    secrets:
+      UPSTREAM_TRANSLATIONS_TOKEN: ${{ secrets.UPSTREAM_TRANSLATIONS_TOKEN }}
+
+  preview-ready:
+    name: Try the Mac preview
+    needs:
+      - prepare
+      - preview
+    if: needs.prepare.outputs.sha != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show Mac preview instructions
+        id: preview-instructions
+        env:
+          PREVIEW_IMAGE: ${{ needs.preview.outputs.image }}
+          VERSION: ${{ needs.preview.outputs.version }}
+          REVISION: ${{ needs.prepare.outputs.sha }}
+        run: |
+          if [[ ! "$PREVIEW_IMAGE" =~ ^ghcr\.io/william57m/myhomebear-core@sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::The tested preview image is not ready."
+            exit 1
+          fi
+          name="myhomebear-preview-${REVISION:0:12}-$GITHUB_RUN_ID"
+          {
+            echo "## Mac preview image ready"
+            echo "Tested and published: \`ghcr.io/william57m/myhomebear-core:$VERSION-arm64\` (linux/arm64, compatible with Apple Silicon M4 using Docker Desktop)."
+            echo "Candidate commit: \`$REVISION\`. The commands below pin its published image digest."
+            echo "If this private package requires authentication, first run \`docker login ghcr.io -u william57m\` with a token that has read:packages access."
+            echo '```bash'
+            echo "docker pull --platform linux/arm64 $PREVIEW_IMAGE"
+            echo "docker run -d \\"
+            echo "  --name $name \\"
+            echo "  --platform linux/arm64 \\"
+            echo "  -p 127.0.0.1:8123:8123 \\"
+            echo "  -v $name-config:/config \\"
+            echo "  $PREVIEW_IMAGE"
+            echo '```'
+            echo "Open http://localhost:8123. If port 8123 is already in use, change the left side to 8124 and open http://localhost:8124."
+            echo "This candidate has a separate configuration volume, so it will not overwrite your existing installation."
+            echo "For logs: \`docker logs -f $name\`. To stop: \`docker stop $name\`. To use it again: \`docker start $name\`."
+            echo "After testing, select **Review deployments**, choose **myhomebear-update**, then **Approve and deploy**."
+            echo "Approval promotes and tags this commit, then starts the stable release using this tested ARM64 image and frontend package."
+            echo "This preview is for Docker testing, not installation through Supervisor. No stable image or release tag has been published by this preview."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    name: Approve and release candidate
+    needs:
+      - prepare
+      - preview-ready
+    if: needs.prepare.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    environment:
+      name: myhomebear-update
+      url: https://github.com/${{ github.repository }}/commit/${{ needs.prepare.outputs.sha }}
+    steps:
+      - name: Verify required reviewer protection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          protected="$(gh api "repos/$REPOSITORY/environments/myhomebear-update" \
+            --jq '(.can_admins_bypass == false) and any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length) > 0)')"
+          if [[ "$protected" != true ]]; then
+            echo "::error::Configure required reviewers and disable administrator bypass on the myhomebear-update environment before promotion."
+            exit 1
+          fi
+
+      - name: Check out approved commit
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+
+      - name: Configure push authentication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh auth setup-git
+
+      - name: Promote and tag exact tested commit
+        id: promote
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source }}
+          CANDIDATE_SHA: ${{ needs.prepare.outputs.sha }}
+          CORE_VERSION: ${{ needs.prepare.outputs.coreVersion }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="myhomebear-$CORE_VERSION"
+          node build-scripts/core-release.js metadata "$tag"
+          git push --atomic \
+            "--force-with-lease=refs/heads/homebear-branding:$SOURCE_SHA" \
+            origin "$CANDIDATE_SHA:refs/heads/homebear-branding" \
+            "$CANDIDATE_SHA:refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Candidate approved, promoted, and tagged"
+            echo "homebear-branding now points to tested commit $CANDIDATE_SHA."
+            echo "Release tag: $tag. The next step starts the image publishing workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start Core image release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.promote.outputs.tag }}
+        run: |
+          gh workflow run myhomebear-release.yaml --repo "$REPOSITORY" --ref "$RELEASE_TAG" \
+            --field "preview-run-id=$GITHUB_RUN_ID"
+          echo "Release myhomebear Core was dispatched for $RELEASE_TAG. Check that workflow's result before installing." >> "$GITHUB_STEP_SUMMARY"

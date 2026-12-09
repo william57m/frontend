@@ -1,0 +1,12 @@
+FROM ghcr.io/home-assistant/home-assistant:2026.12.1@sha256:fabc5f84d03dec802ed41cf744f6b66440d5b02a93ab5760d30e6b18d0abd630
+
+ARG MYHOMEBEAR_VERSION=2026.12.1
+
+RUN --mount=type=bind,target=/tmp/frontend \
+    uv pip install --system --no-index --no-deps --reinstall \
+        /tmp/frontend/home_assistant_frontend-20261125.5-py3-none-any.whl
+
+LABEL io.hass.version="${MYHOMEBEAR_VERSION}" \
+    org.opencontainers.image.version="${MYHOMEBEAR_VERSION}" \
+    org.opencontainers.image.title="myhomebear" \
+    org.opencontainers.image.description="Home Assistant Core with the myhomebear frontend"

@@ -1,0 +1,42 @@
+name: Release myhomebear Core
+
+on:
+  workflow_dispatch:
+    inputs:
+      preview-run-id:
+        description: Approved upstream run whose tested wheel and ARM64 image should be reused
+        type: string
+        default: ""
+  push:
+    tags:
+      - "myhomebear-*"
+
+concurrency:
+  group: core-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Frontend CI
+    if: github.repository == 'william57m/frontend'
+    uses: ./.github/workflows/ci.yaml
+    with:
+      ref: ${{ github.sha }}
+      skip-build: true
+
+  build:
+    name: Publish stable images
+    needs: checks
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    uses: ./.github/workflows/myhomebear-build.yaml
+    with:
+      ref: ${{ github.sha }}
+      preview-run-id: ${{ inputs.preview-run-id || '' }}
+    secrets:
+      UPSTREAM_TRANSLATIONS_TOKEN: ${{ secrets.UPSTREAM_TRANSLATIONS_TOKEN }}
